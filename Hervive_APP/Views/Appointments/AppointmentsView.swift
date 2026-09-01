@@ -601,6 +601,7 @@ public struct AppointmentsView: View {
                 self.appointments = apptRes.data ?? []
                 self.beauticians = beauRes.data ?? []
                 self.isLoading = false
+                NotificationService.shared.scheduleAppointmentDueReminders(appointments: self.appointments)
             }
         } catch {
             guard !Task.isCancelled && (error as? URLError)?.code != .cancelled && !(error is CancellationError) else {

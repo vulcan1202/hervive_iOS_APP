@@ -175,6 +175,56 @@ public final class NotificationService: NSObject, ObservableObject, UNUserNotifi
         }
     }
     
+    /// 🌟 iOS 本地精準排程：當預約時間到達時自動跳出「預約時間已到請店家點收」通知
+    public func scheduleAppointmentDueReminders(appointments: [Appointment]) {
+        let center = UNUserNotificationCenter.current()
+        let now = Date()
+        let dateFormatter = DateFormatter()
+        dateFormatter.dateFormat = "yyyy-MM-dd HH:mm"
+        dateFormatter.timeZone = TimeZone(identifier: "Asia/Taipei") ?? .current
+        
+        for appt in appointments {
+            let reqId = "hervive_due_local_\(appt.id)"
+            
+            // 若預約已完成或已取消，移除已排程提醒
+            if appt.status == "complete" || appt.status == "cancelled" {
+                center.removePendingNotificationRequests(withIdentifiers: [reqId])
+                continue
+            }
+            
+            // 僅對已確認之預約排程提醒
+            guard appt.status == "confirmed" || appt.status == "Confirmed" else { continue }
+            
+            let dateStr = "\(appt.date) \(appt.start_time)"
+            guard let targetDate = dateFormatter.date(from: dateStr) else { continue }
+            
+            // 若時間在未來，預排系統通知
+            if targetDate > now {
+                let calendar = Calendar.current
+                let components = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: targetDate)
+                let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
+                
+                let content = UNMutableNotificationContent()
+                content.title = "赫琟美學 · 預約時間已到請店家點收"
+                let client = appt.client_name ?? "客戶"
+                content.body = "預約時間已到！顧客：\(client)（\(appt.start_time)），請至 App 進行點收履約與堂數扣減。"
+                content.sound = .default
+                content.userInfo = [
+                    "notification_id": "appt-due-\(appt.id)",
+                    "type": "appointment_due",
+                    "appointment_id": appt.id
+                ]
+                
+                let request = UNNotificationRequest(identifier: reqId, content: content, trigger: trigger)
+                center.add(request) { error in
+                    if let error = error {
+                        print("⚠️ 本地排程點收提醒失敗 (\(reqId)):", error.localizedDescription)
+                    }
+                }
+            }
+        }
+    }
+    
     /// 更新手機 App 桌面圖示角標
     private func updateApplicationBadge(count: Int) {
         if #available(iOS 16.0, *) {
