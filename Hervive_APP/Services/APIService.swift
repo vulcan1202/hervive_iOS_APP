@@ -63,6 +63,29 @@ public final class APIService {
         }
     }
     
+    /// 上傳 Apple APNs Device Token 至後端伺服器
+    public func uploadDeviceToken(_ token: String, environment: String = "sandbox") async {
+        guard authToken != nil else {
+            print("⚠️ 尚未登入，暫存 Device Token 待登入後上傳: \(token)")
+            return
+        }
+        let body: [String: String] = [
+            "device_token": token,
+            "platform": "ios",
+            "environment": environment
+        ]
+        do {
+            let _: APIStandardResponse<[String: String]> = try await request(
+                path: "/api/admin/device-token",
+                method: "POST",
+                body: body
+            )
+            print("✅ 成功綁定 Apple APNs Device Token 至後端")
+        } catch {
+            print("❌ 上傳 Device Token 失敗:", error.localizedDescription)
+        }
+    }
+    
     /// 通用 HTTP 請求
     public func request<T: Codable>(
         path: String,

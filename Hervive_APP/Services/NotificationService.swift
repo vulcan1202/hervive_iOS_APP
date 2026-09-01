@@ -21,7 +21,16 @@ public final class NotificationService: NSObject, ObservableObject, UNUserNotifi
     @Published public var unreadCount: Int = 0
     @Published public var isLoading: Bool = false
     @Published public var isAuthorized: Bool = false
+    @Published public var authorizationStatus: UNAuthorizationStatus = .notDetermined
     @Published public var navigateTarget: NotificationNavTarget? = nil
+    
+    @Published public var deviceToken: String? {
+        didSet {
+            if let token = deviceToken {
+                UserDefaults.standard.set(token, forKey: "hervive_apns_device_token")
+            }
+        }
+    }
     
     private var probeTimer: Timer?
     private var lastProbeETag: String?
@@ -42,12 +51,24 @@ public final class NotificationService: NSObject, ObservableObject, UNUserNotifi
     
     private override init() {
         super.init()
+        self.deviceToken = UserDefaults.standard.string(forKey: "hervive_apns_device_token")
     }
     
     /// 初始化 iOS 系統推播設定與代理人
     public func setupNotifications() {
         UNUserNotificationCenter.current().delegate = self
         requestAuthorization()
+        checkAuthorizationStatus()
+    }
+    
+    /// 檢查系統通知授權狀態
+    public func checkAuthorizationStatus() {
+        UNUserNotificationCenter.current().getNotificationSettings { settings in
+            Task { @MainActor in
+                self.authorizationStatus = settings.authorizationStatus
+                self.isAuthorized = (settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional)
+            }
+        }
     }
     
     /// 請求 iOS 原生通知權限 (橫幅、聲音、角標)
@@ -55,12 +76,46 @@ public final class NotificationService: NSObject, ObservableObject, UNUserNotifi
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { granted, error in
             Task { @MainActor in
                 self.isAuthorized = granted
+                self.checkAuthorizationStatus()
                 if granted {
                     print("✅ iOS 系統推播權限已授權成功")
+                    UIApplication.shared.registerForRemoteNotifications()
                 } else if let error = error {
                     print("⚠️ iOS 系統推播授權失敗:", error.localizedDescription)
                 }
             }
+        }
+    }
+    
+    /// 發送本機即時測試推播 (驗證橫幅、聲音、角標)
+    public func sendLocalTestPush() {
+        let content = UNMutableNotificationContent()
+        content.title = "赫琟美學 · 測試推播"
+        content.body = "恭喜！手機本機通知功能運作正常！橫幅與提示音均已成功觸發。"
+        content.sound = .default
+        content.badge = 1
+        content.userInfo = ["type": "test_push", "notification_id": "test-\(Date().timeIntervalSince1970)"]
+        
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 1.0, repeats: false)
+        let request = UNNotificationRequest(identifier: "local_test_\(UUID().uuidString)", content: content, trigger: trigger)
+        UNUserNotificationCenter.current().add(request) { err in
+            if let err = err {
+                print("❌ 測試推播失敗:", err.localizedDescription)
+            }
+        }
+    }
+    
+    /// 請求雲端 Apple APNs 伺服器發送遠端測試推播
+    public func requestRemoteAPNsTestPush() async -> Bool {
+        do {
+            let _: APIStandardResponse<[String: Bool]>? = try await APIService.shared.request(
+                path: "/api/admin/test-push",
+                method: "POST"
+            )
+            return true
+        } catch {
+            print("❌ 請求 APNs 測試推播失敗:", error.localizedDescription)
+            return false
         }
     }
     

@@ -242,7 +242,141 @@ public struct SettingsView: View {
                         .padding(16)
                         .doubleBezelCard(outerPadding: 2, cornerRadius: 20)
                         
-                        // 3. Admin Account & Logout Card
+                        // 3. Apple APNs 遠端推播診斷卡片
+                        VStack(alignment: .leading, spacing: 14) {
+                            HStack {
+                                HStack(spacing: 8) {
+                                    Image(systemName: "bell.badge.fill")
+                                        .foregroundStyle(Theme.emerald)
+                                    Text("Apple APNs 遠端推播診斷")
+                                        .font(.system(size: 15, weight: .bold))
+                                        .foregroundStyle(Theme.emerald)
+                                }
+                                Spacer()
+                            }
+                            
+                            Divider()
+                            
+                            // 權限狀態
+                            HStack {
+                                Text("iOS 系統通知權限")
+                                    .font(.system(size: 14, weight: .medium))
+                                    .foregroundStyle(Theme.textPrimary)
+                                Spacer()
+                                if NotificationService.shared.isAuthorized {
+                                    HStack(spacing: 4) {
+                                        Image(systemName: "checkmark.circle.fill")
+                                        Text("已開啟")
+                                    }
+                                    .font(.system(size: 12, weight: .bold))
+                                    .foregroundStyle(Theme.emerald)
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 4)
+                                    .background(Theme.emerald.opacity(0.1))
+                                    .clipShape(Capsule())
+                                } else {
+                                    Button {
+                                        if let url = URL(string: UIApplication.openSettingsURLString) {
+                                            UIApplication.shared.open(url)
+                                        }
+                                    } label: {
+                                        HStack(spacing: 4) {
+                                            Image(systemName: "exclamationmark.triangle.fill")
+                                            Text("未開啟 (點此前往設定)")
+                                        }
+                                        .font(.system(size: 11, weight: .bold))
+                                        .foregroundStyle(Theme.danger)
+                                        .padding(.horizontal, 8)
+                                        .padding(.vertical, 4)
+                                        .background(Theme.dangerBg)
+                                        .clipShape(Capsule())
+                                    }
+                                }
+                            }
+                            
+                            // Device Token 狀態
+                            VStack(alignment: .leading, spacing: 4) {
+                                HStack {
+                                    Text("APNs 設備辨識碼 (Device Token)")
+                                        .font(.system(size: 13, weight: .medium))
+                                        .foregroundStyle(Theme.textSecondary)
+                                    Spacer()
+                                    if NotificationService.shared.deviceToken != nil {
+                                        Text("已註冊綁定")
+                                            .font(.system(size: 11, weight: .bold))
+                                            .foregroundStyle(Theme.emerald)
+                                    } else {
+                                        Text("待實機派發")
+                                            .font(.system(size: 11, weight: .bold))
+                                            .foregroundStyle(Theme.warning)
+                                    }
+                                }
+                                
+                                if let token = NotificationService.shared.deviceToken {
+                                    Text(token)
+                                        .font(.system(size: 10, design: .monospaced))
+                                        .foregroundStyle(Theme.textMuted)
+                                        .lineLimit(1)
+                                        .truncationMode(.middle)
+                                } else {
+                                    Text("提示：請在真實 iPhone 實機上安裝執行，iOS 將自動向 Apple 註冊派發專屬 Token。")
+                                        .font(.system(size: 11))
+                                        .foregroundStyle(Theme.textMuted)
+                                }
+                            }
+                            .padding(10)
+                            .background(Theme.surface.opacity(0.6))
+                            .clipShape(RoundedRectangle(cornerRadius: 10))
+                            
+                            // 測試按鈕區
+                            HStack(spacing: 10) {
+                                Button {
+                                    NotificationService.shared.sendLocalTestPush()
+                                    toast = ToastMessage(message: "已送出本機測試通知！請注意上方橫幅與提示音", isError: false)
+                                } label: {
+                                    HStack(spacing: 4) {
+                                        Image(systemName: "iphone.radiowaves.left.and.right")
+                                        Text("本機即時測試")
+                                    }
+                                    .font(.system(size: 12, weight: .bold))
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 10)
+                                    .background(Theme.surface)
+                                    .foregroundStyle(Theme.emerald)
+                                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 10)
+                                            .stroke(Theme.borderEmerald, lineWidth: 1)
+                                    )
+                                }
+                                
+                                Button {
+                                    Task {
+                                        let ok = await NotificationService.shared.requestRemoteAPNsTestPush()
+                                        if ok {
+                                            toast = ToastMessage(message: "已請求雲端 APNs 伺服器發送遠端推播！", isError: false)
+                                        } else {
+                                            toast = ToastMessage(message: "APNs 請求失敗，請確認後端金鑰設定", isError: true)
+                                        }
+                                    }
+                                } label: {
+                                    HStack(spacing: 4) {
+                                        Image(systemName: "paperplane.fill")
+                                        Text("雲端 APNs 測試")
+                                    }
+                                    .font(.system(size: 12, weight: .bold))
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 10)
+                                    .background(Theme.emerald)
+                                    .foregroundStyle(.white)
+                                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                                }
+                            }
+                        }
+                        .padding(16)
+                        .doubleBezelCard(outerPadding: 2, cornerRadius: 20)
+                        
+                        // 4. Admin Account & Logout Card
                         VStack(alignment: .leading, spacing: 14) {
                             Text("管理者帳號與登出")
                                 .font(.system(size: 15, weight: .bold))

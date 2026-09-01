@@ -4,9 +4,42 @@
 //
 
 import SwiftUI
+import UserNotifications
+
+class AppDelegate: NSObject, UIApplicationDelegate {
+    func application(
+        _ application: UIApplication,
+        didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey : Any]? = nil
+    ) -> Bool {
+        NotificationService.shared.setupNotifications()
+        application.registerForRemoteNotifications()
+        return true
+    }
+    
+    func application(
+        _ application: UIApplication,
+        didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data
+    ) {
+        let tokenString = deviceToken.map { String(format: "%02.2hhx", $0) }.joined()
+        print("📲 [APNs] 成功取得 Apple APNs Device Token: \(tokenString)")
+        NotificationService.shared.deviceToken = tokenString
+        Task {
+            await APIService.shared.uploadDeviceToken(tokenString)
+        }
+    }
+    
+    func application(
+        _ application: UIApplication,
+        didFailToRegisterForRemoteNotificationsWithError error: Error
+    ) {
+        print("⚠️ [APNs] 註冊遠端推播通知失敗:", error.localizedDescription)
+    }
+}
 
 @main
 struct Hervive_APPApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
+    @Environment(\.scenePhase) private var scenePhase
     @StateObject private var authService = AuthService.shared
     @StateObject private var notificationService = NotificationService.shared
     
@@ -21,9 +54,6 @@ struct Hervive_APPApp: App {
         UINavigationBar.appearance().standardAppearance = appearance
         UINavigationBar.appearance().compactAppearance = appearance
         UINavigationBar.appearance().scrollEdgeAppearance = appearance
-        
-        // 註冊 iOS 原生通知代理人與權限
-        NotificationService.shared.setupNotifications()
     }
     
     var body: some Scene {
@@ -32,8 +62,36 @@ struct Hervive_APPApp: App {
                 .environmentObject(authService)
                 .environmentObject(notificationService)
                 .onAppear {
+                    notificationService.setupNotifications()
                     if authService.isAuthenticated {
                         notificationService.startPolling()
+                        if let token = notificationService.deviceToken {
+                            Task {
+                                await APIService.shared.uploadDeviceToken(token)
+                            }
+                        }
+                    }
+                }
+                .onChange(of: authService.isAuthenticated) { isAuthenticated in
+                    if isAuthenticated {
+                        notificationService.startPolling()
+                        if let token = notificationService.deviceToken {
+                            Task {
+                                await APIService.shared.uploadDeviceToken(token)
+                            }
+                        }
+                    } else {
+                        notificationService.stopPolling()
+                    }
+                }
+                .onChange(of: scenePhase) { phase in
+                    if phase == .active {
+                        notificationService.checkAuthorizationStatus()
+                        if authService.isAuthenticated {
+                            Task {
+                                await notificationService.fetchNotifications()
+                            }
+                        }
                     }
                 }
         }
