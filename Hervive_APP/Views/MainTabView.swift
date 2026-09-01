@@ -108,5 +108,17 @@ public struct MainTabView: View {
                 .tag(4)
         }
         .tint(Theme.emerald)
+        .onReceive(NotificationService.shared.$navigateTarget) { target in
+            guard let target = target else { return }
+            switch target {
+            case .appointments:
+                selectedTab = 1
+                appointmentSubTab = 0 // 精準導向「預約管理」
+            case .finance:
+                selectedTab = 3
+                financeSubTab = 0
+            }
+            NotificationService.shared.navigateTarget = nil
+        }
     }
 }

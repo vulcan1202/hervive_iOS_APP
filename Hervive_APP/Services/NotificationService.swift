@@ -8,6 +8,11 @@ import Combine
 import UserNotifications
 import UIKit
 
+public enum NotificationNavTarget {
+    case appointments
+    case finance
+}
+
 @MainActor
 public final class NotificationService: NSObject, ObservableObject, UNUserNotificationCenterDelegate {
     public static let shared = NotificationService()
@@ -16,6 +21,7 @@ public final class NotificationService: NSObject, ObservableObject, UNUserNotifi
     @Published public var unreadCount: Int = 0
     @Published public var isLoading: Bool = false
     @Published public var isAuthorized: Bool = false
+    @Published public var navigateTarget: NotificationNavTarget? = nil
     
     private var probeTimer: Timer?
     private var lastProbeETag: String?
@@ -249,16 +255,26 @@ public final class NotificationService: NSObject, ObservableObject, UNUserNotifi
         }
     }
     
-    /// 🌟 點擊推播橫幅：當使用者在鎖定畫面、橫幅或通知中心點擊通知時喚醒
+    /// 🌟 點擊推播橫幅：當使用者在鎖定畫面、橫幅或通知中心點擊通知時喚醒並導航至對應功能
     nonisolated public func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
         let userInfo = response.notification.request.content.userInfo
-        if let notifId = userInfo["notification_id"] as? String {
-            Task { @MainActor in
-                await NotificationService.shared.markAsRead(id: notifId)
+        let notifId = userInfo["notification_id"] as? String
+        let notifType = userInfo["type"] as? String ?? ""
+        
+        Task { @MainActor in
+            if let id = notifId {
+                await NotificationService.shared.markAsRead(id: id)
+            }
+            
+            // 🌟 點擊通知導航跳轉：預約相關（預約確認、時間更改、點收提醒、預約取消）一律精準導向「預約管理」
+            if notifType.contains("financial") {
+                NotificationService.shared.navigateTarget = .finance
+            } else {
+                NotificationService.shared.navigateTarget = .appointments
             }
         }
         completionHandler()
