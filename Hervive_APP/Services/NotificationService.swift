@@ -108,7 +108,7 @@ public final class NotificationService: NSObject, ObservableObject, UNUserNotifi
     /// 請求雲端 Apple APNs 伺服器發送遠端測試推播
     public func requestRemoteAPNsTestPush() async -> Bool {
         do {
-            let _: APIStandardResponse<[String: Bool]>? = try await APIService.shared.request(
+            let _: APIStandardResponse<EmptyData>? = try await APIService.shared.request(
                 path: "/api/admin/test-push",
                 method: "POST"
             )

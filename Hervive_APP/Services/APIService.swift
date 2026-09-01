@@ -30,6 +30,11 @@ public enum APIError: LocalizedError {
 
 public struct EmptyData: Codable {}
 
+public struct DeviceTokenData: Codable {
+    public let registered: Bool?
+    public let device_token: String?
+}
+
 public struct APIStandardResponse<T: Codable>: Codable {
     public let success: Bool?
     public let message: String?
@@ -75,12 +80,12 @@ public final class APIService {
             "environment": environment
         ]
         do {
-            let _: APIStandardResponse<[String: String]> = try await request(
+            let res: APIStandardResponse<DeviceTokenData> = try await request(
                 path: "/api/admin/device-token",
                 method: "POST",
                 body: body
             )
-            print("✅ 成功綁定 Apple APNs Device Token 至後端")
+            print("✅ 成功綁定 Apple APNs Device Token 至後端: \(res.data?.device_token ?? token)")
         } catch {
             print("❌ 上傳 Device Token 失敗:", error.localizedDescription)
         }
