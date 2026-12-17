@@ -1,5 +1,3 @@
-#  <#Title#>
-
 # 赫琟美學 Hervive iOS 管理 APP (Hervive_APP) 開發完成報告
 
 我們已成功根據 `hervive_admin` 後台管理專案的所有業務邏輯、API 端點與品牌設計語言（#154337 翡翠綠與 #FAF4EE 奶茶暖色調），在 `Hervive_APP` iOS 原生專案中完成了全套管理系統的開發。
@@ -12,6 +10,9 @@
 Hervive_APP/
 ├── Hervive_APPApp.swift                  # App 入口與全局狀態注入
 ├── ContentView.swift                     # 根路由 (認證狀態檢查與視圖切換)
+├── Hervive_APP.entitlements             # 推播 entitlements (development；未掛接到簽名設定)
+├── Hervive_APP_Production.entitlements  # 推播 entitlements (production；備妥供付費帳號升級)
+├── README.md                            # 本文件（注意：會被同步資料夾包進 .app，見下方說明）
 ├── Config/
 │   ├── AppConfig.swift                  # 伺服器端點 (Cloudflare Workers/D1)、儲存常數
 │   └── Theme.swift                      # 品牌色彩系統、Double-Bezel 奢華卡片、貨幣格式化
@@ -109,19 +110,25 @@ Hervive_APP/
 
 - App 目前以**免費個人開發者帳號（Personal Team，Team ID: 7H7BP3DT6M）**簽名。
 - 免費帳號的 provisioning profile **不支援** `aps-environment` entitlement，因此：
-  - `Hervive_APP.entitlements`（development）與 `Hervive_APP_Production.entitlements`（production）目前**未被專案引用**（未設定 `CODE_SIGN_ENTITLEMENTS`）。
+  - `Hervive_APP.entitlements`（development）與 `Hervive_APP_Production.entitlements`（production）皆**未掛接到簽名設定**（未設定 `CODE_SIGN_ENTITLEMENTS`）。專案使用 Xcode 同步資料夾（`PBXFileSystemSynchronizedRootGroup`），兩檔會自動出現在 Xcode 導覽器中；實測 .app 內不會被包入這兩個檔案，無需手動加入專案參考。
   - 真機上的遠端推播註冊（`registerForRemoteNotifications`）無法使用；僅本地通知與模擬器推播測試可用。
 - 此為刻意維持的狀態（見 commit `8421643`）：免費帳號強行加上 entitlements 會導致簽名失敗、App 無法安裝到真機。
 
 ### 升級付費帳號（$99/年）後的啟用步驟
 
-1. Xcode 中選取 target **Hervive_APP → Signing & Capabilities**。
-2. 點 **+ Capability** 加入 **Push Notifications**（Xcode 會自動依簽名組態管理 entitlements）。
-3. 或手動依組態指定：
-   - Debug：`CODE_SIGN_ENTITLEMENTS = Hervive_APP/Hervive_APP.entitlements`（aps-environment = development）
-   - Release／Archive：`CODE_SIGN_ENTITLEMENTS = Hervive_APP/Hervive_APP_Production.entitlements`（aps-environment = production）
-4. 確認開發者後台 App ID `com.hervive.Hervive` 已啟用 Push Notifications。
-5. Archive 後驗證 entitlements：`codesign -d --entitlements - <.app 路徑>` 應显示 `aps-environment => production`。
-6. 後端 APNs 推送改用 production 憑證，并以 TestFlight 真機實測推播送達。
+1. 確認開發者後台 App ID `com.hervive.Hervive` 已啟用 Push Notifications（Automatic signing 下 Xcode 通常會自動同步）。
+2. Xcode 中選取 target **Hervive_APP → Signing & Capabilities**。
+3. entitlements 設定**二選一（互斥，切勿混用）**：
+   - **做法 A：交給 Xcode 管理（建議）**——點 **+ Capability** 加入 **Push Notifications**。Xcode 會自動將 Debug 與 Release 兩個組態的 `CODE_SIGN_ENTITLEMENTS` 指向同一份 entitlements 檔，並依簽名環境自動處理 `aps-environment`（日常執行用 development、distribution 用 production）。採此做法時 `Hervive_APP_Production.entitlements` 即非必要，可保留當備份或刪除。
+   - **做法 B：手動依組態指定**——不要使用 + Capability 按鈕（否則 Xcode 會照做法 A 的行為覆寫設定），改在兩個組態的 Build Settings 手動設定：
+     - Debug：`CODE_SIGN_ENTITLEMENTS = Hervive_APP/Hervive_APP.entitlements`（aps-environment = development）
+     - Release／Archive：`CODE_SIGN_ENTITLEMENTS = Hervive_APP/Hervive_APP_Production.entitlements`（aps-environment = production）
+4. **一併調整 Release 簽名身份**：目前 Release 組態為 `CODE_SIGN_IDENTITY = "Apple Development"`。正式發布前應改為 `Apple Distribution`，或直接移除該 override 讓 Automatic signing 決定；否則即使 Release 掛上 production entitlements，也可能出現「profile 不含 entitlement」的簽名錯誤，或產出不能上架的 archive。（現在勿改：免費帳號沒有 Distribution 憑證，改了反而會壞掉 Release 組態的簽名。）
+5. Archive 後驗證 entitlements：
+   ```
+   codesign -d --entitlements :- <.app 路徑>
+   ```
+   輸出應包含 `<key>aps-environment</key><string>production</string>`。
+6. 後端 APNs 推送環境：若用 `.p8` token 驗證，只需把 host 改為 `api.push.apple.com`（不用換憑證）；若用憑證驗證，則改用 production 憑證。最後以 TestFlight 真機實測推播送達。
 
 > 注意：免費帳號無法上架 App Store 或 TestFlight；若要正式發布，升級付費帳號是必要前提。
