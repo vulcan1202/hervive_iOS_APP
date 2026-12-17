@@ -100,3 +100,28 @@ Hervive_APP/
 3. **登入後台**:
    - 預設連線端點為 Cloudflare Workers 後端 (`https://reserve-backend.jmes7062121.workers.dev`)。
    - 輸入管理員帳號與密碼即可開始使用完整的門市管理功能。
+
+---
+
+## 📲 推播（APNs）設定與目前限制
+
+### 現況（2026-12-17）
+
+- App 目前以**免費個人開發者帳號（Personal Team，Team ID: 7H7BP3DT6M）**簽名。
+- 免費帳號的 provisioning profile **不支援** `aps-environment` entitlement，因此：
+  - `Hervive_APP.entitlements`（development）與 `Hervive_APP_Production.entitlements`（production）目前**未被專案引用**（未設定 `CODE_SIGN_ENTITLEMENTS`）。
+  - 真機上的遠端推播註冊（`registerForRemoteNotifications`）無法使用；僅本地通知與模擬器推播測試可用。
+- 此為刻意維持的狀態（見 commit `8421643`）：免費帳號強行加上 entitlements 會導致簽名失敗、App 無法安裝到真機。
+
+### 升級付費帳號（$99/年）後的啟用步驟
+
+1. Xcode 中選取 target **Hervive_APP → Signing & Capabilities**。
+2. 點 **+ Capability** 加入 **Push Notifications**（Xcode 會自動依簽名組態管理 entitlements）。
+3. 或手動依組態指定：
+   - Debug：`CODE_SIGN_ENTITLEMENTS = Hervive_APP/Hervive_APP.entitlements`（aps-environment = development）
+   - Release／Archive：`CODE_SIGN_ENTITLEMENTS = Hervive_APP/Hervive_APP_Production.entitlements`（aps-environment = production）
+4. 確認開發者後台 App ID `com.hervive.Hervive` 已啟用 Push Notifications。
+5. Archive 後驗證 entitlements：`codesign -d --entitlements - <.app 路徑>` 應显示 `aps-environment => production`。
+6. 後端 APNs 推送改用 production 憑證，并以 TestFlight 真機實測推播送達。
+
+> 注意：免費帳號無法上架 App Store 或 TestFlight；若要正式發布，升級付費帳號是必要前提。
