@@ -358,14 +358,18 @@ public struct AnalyticsView: View {
         default:
             break
         }
-        
+
+        // 轉為 let 常數，避免在併發 async let 中捕獲 var
+        let start = startStr
+        let end = endStr
+
         async let finTask: APIStandardResponse<FinancialSummary> = APIService.shared.request(
             path: "/api/financial-summary",
-            queryParams: ["start_date": startStr, "end_date": endStr]
+            queryParams: ["start_date": start, "end_date": end]
         )
         async let revTask: APIStandardResponse<[RevenueRecognition]> = APIService.shared.request(
             path: "/api/revenue-recognitions",
-            queryParams: ["start_date": startStr, "end_date": endStr]
+            queryParams: ["start_date": start, "end_date": end]
         )
         async let apptTask: APIStandardResponse<[Appointment]> = APIService.shared.request(
             path: "/api/appointments"
@@ -378,8 +382,8 @@ public struct AnalyticsView: View {
             let (finRes, revRes, apptRes, beauRes) = try await (finTask, revTask, apptTask, beauTask)
             await MainActor.run {
                 self.summary = finRes.data
-                self.revenues = (revRes.data ?? []).filter { $0.date >= startStr && $0.date <= endStr }
-                self.appointments = (apptRes.data ?? []).filter { $0.date >= startStr && $0.date <= endStr }
+                self.revenues = (revRes.data ?? []).filter { $0.date >= start && $0.date <= end }
+                self.appointments = (apptRes.data ?? []).filter { $0.date >= start && $0.date <= end }
                 self.beauticians = beauRes.data ?? []
                 self.isLoading = false
             }

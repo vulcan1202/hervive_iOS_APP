@@ -301,7 +301,7 @@ public struct CompleteAppointmentRequest: Codable {
     }
 }
 
-public struct AppointmentFulfillmentDetail: Codable {
+public nonisolated struct AppointmentFulfillmentDetail: Codable {
     public let appointment: FulfillmentAppointmentSummary?
     public let courses_used: [FulfillmentCourseItem]?
     public let new_courses_bought: [FulfillmentNewCourseItem]?

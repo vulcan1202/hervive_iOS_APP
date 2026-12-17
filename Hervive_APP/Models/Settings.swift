@@ -5,7 +5,7 @@
 
 import Foundation
 
-public struct SystemSettings: Codable, Equatable {
+public nonisolated struct SystemSettings: Codable, Equatable {
     public var booking_advance_days: Int
     public var booking_enabled: Bool
     

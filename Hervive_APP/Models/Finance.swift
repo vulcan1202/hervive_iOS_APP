@@ -94,7 +94,7 @@ public struct RevenueRecognition: Codable, Identifiable, Equatable {
     }
 }
 
-public struct FinancialSummary: Codable {
+public nonisolated struct FinancialSummary: Codable {
     public let revenue_recognition: RevenueRecognitionSummary?
     public let cash_flow: CashFlowSummary?
     
