@@ -72,7 +72,7 @@ struct Hervive_APPApp: App {
                         }
                     }
                 }
-                .onChange(of: authService.isAuthenticated) { isAuthenticated in
+                .onChange(of: authService.isAuthenticated) { _, isAuthenticated in
                     if isAuthenticated {
                         notificationService.startPolling()
                         if let token = notificationService.deviceToken {
@@ -84,7 +84,7 @@ struct Hervive_APPApp: App {
                         notificationService.stopPolling()
                     }
                 }
-                .onChange(of: scenePhase) { phase in
+                .onChange(of: scenePhase) { _, phase in
                     if phase == .active {
                         notificationService.checkAuthorizationStatus()
                         if authService.isAuthenticated {

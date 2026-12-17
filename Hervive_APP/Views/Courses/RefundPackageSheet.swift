@@ -56,7 +56,7 @@ public struct RefundPackageSheet: View {
                 
                 Section("退款堂數與金額試算") {
                     Stepper("退款堂數: \(refundCount) 堂", value: $refundCount, in: 1...max(1, package.remaining_count))
-                        .onChange(of: refundCount) { _ in
+                        .onChange(of: refundCount) { _, _ in
                             updateDefaultRefundAmount()
                         }
                     

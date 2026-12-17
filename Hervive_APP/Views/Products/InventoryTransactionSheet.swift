@@ -120,7 +120,7 @@ public struct InventoryTransactionSheet: View {
                     }
                 }
             }
-            .onChange(of: selectedProductId) { newId in
+            .onChange(of: selectedProductId) { _, newId in
                 guard !isEditing else { return }
                 if let newId = newId, let found = products.first(where: { $0.id == newId }) {
                     if transactionType == .purchase {
@@ -130,7 +130,7 @@ public struct InventoryTransactionSheet: View {
                     }
                 }
             }
-            .onChange(of: transactionType) { newType in
+            .onChange(of: transactionType) { _, newType in
                 if newType == .adjustment || newType == .usage {
                     unitPriceStr = "0"
                 } else if !isEditing, let pId = selectedProductId, let found = products.first(where: { $0.id == pId }) {

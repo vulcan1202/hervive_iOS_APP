@@ -66,7 +66,7 @@ public struct AddCashTransactionSheet: View {
                         }
                     }
                     .pickerStyle(.segmented)
-                    .onChange(of: type) { newType in
+                    .onChange(of: type) { _, newType in
                         if newType == .expense && !expenseCategories.contains(category) {
                             category = "店面雜支"
                         } else if newType == .income && !incomeCategories.contains(category) {

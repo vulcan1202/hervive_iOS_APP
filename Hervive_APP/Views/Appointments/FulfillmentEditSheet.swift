@@ -657,7 +657,7 @@ public struct FulfillmentEditSheet: View {
                             }
                         }
                     }
-                    .onChange(of: selectedProductIdToAdd) { newId in
+                    .onChange(of: selectedProductIdToAdd) { _, newId in
                         if let found = catalogProducts.first(where: { $0.id == newId }) {
                             addProductUnitPriceStr = String(Int(found.selling_price))
                         }
@@ -725,7 +725,7 @@ public struct FulfillmentEditSheet: View {
                             }
                         }
                     }
-                    .onChange(of: selectedNewCourseIdToAdd) { newId in
+                    .onChange(of: selectedNewCourseIdToAdd) { _, newId in
                         if let found = catalogCourses.first(where: { $0.id == newId }) {
                             addNewCoursePriceStr = String(Int(found.price * Double(addNewCourseBuyAmount)))
                         }
@@ -734,7 +734,7 @@ public struct FulfillmentEditSheet: View {
                 
                 Section("堂數與金額") {
                     Stepper("購買總堂數: \(addNewCourseBuyAmount) 堂", value: $addNewCourseBuyAmount, in: 1...100)
-                        .onChange(of: addNewCourseBuyAmount) { newAmt in
+                        .onChange(of: addNewCourseBuyAmount) { _, newAmt in
                             if let found = catalogCourses.first(where: { $0.id == selectedNewCourseIdToAdd }) {
                                 addNewCoursePriceStr = String(Int(found.price * Double(newAmt)))
                             }

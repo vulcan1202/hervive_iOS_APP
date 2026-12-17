@@ -127,7 +127,7 @@ public struct SellPackageSheet: View {
                             }
                         }
                     }
-                    .onChange(of: selectedCourseId) { _ in
+                    .onChange(of: selectedCourseId) { _, _ in
                         updateDefaultPrice()
                     }
                     

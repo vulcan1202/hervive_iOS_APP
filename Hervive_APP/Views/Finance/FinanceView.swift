@@ -161,7 +161,7 @@ public struct FinanceView: View {
                     .padding(.horizontal, 16)
                     .padding(.vertical, 6)
                     .background(Color.white)
-                    .onChange(of: selectedTab) { _ in
+                    .onChange(of: selectedTab) { _, _ in
                         selectedTypeFilter = "all"
                     }
                     

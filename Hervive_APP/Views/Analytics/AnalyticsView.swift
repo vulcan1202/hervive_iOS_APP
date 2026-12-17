@@ -99,7 +99,7 @@ public struct AnalyticsView: View {
                     .padding(.vertical, 8)
                     .background(Color.white)
                     .overlay(Divider(), alignment: .bottom)
-                    .onChange(of: selectedPreset) { _ in
+                    .onChange(of: selectedPreset) { _, _ in
                         Task { await fetchAnalyticsData() }
                     }
                     
